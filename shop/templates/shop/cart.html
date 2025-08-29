@@ -1,0 +1,123 @@
+{% extends 'shop/basic.html' %}
+
+{% block title %}Cart{% endblock %}
+
+{% block body %}
+<div class="container my-4">
+  <h2 class="mb-3">Your Cart</h2>
+
+  {% if items %}
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th class="text-center">Qty</th>
+          <th class="text-end">Price</th>
+          <th class="text-end">Total</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in items %}
+        <tr data-product-id="{{ row.product.id }}">
+          <td>
+            <div class="d-flex align-items-center">
+              <img src="{{ row.product.image.url }}" alt="{{ row.product.product_name }}" width="60" height="60" class="rounded me-3" />
+              <div>
+                <div class="fw-semibold">{{ row.product.product_name }}</div>
+                <div class="text-muted small">{{ row.product.desc|truncatechars:80 }}</div>
+              </div>
+            </div>
+          </td>
+          <td class="text-center">
+            <div class="btn-group" role="group">
+              <button class="btn btn-sm btn-outline-secondary js-dec">-</button>
+              <span class="mx-2 js-qty">{{ row.quantity }}</span>
+              <button class="btn btn-sm btn-outline-secondary js-inc">+</button>
+            </div>
+          </td>
+          <td class="text-end">₹{{ row.product.price }}</td>
+          <td class="text-end js-line">₹{{ row.line_total }}</td>
+          <td class="text-end">
+            <button class="btn btn-sm btn-outline-danger js-remove">Remove</button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th colspan="3" class="text-end">Subtotal</th>
+          <th class="text-end">₹{{ subtotal }}</th>
+          <th></th>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <div class="d-flex justify-content-between">
+    <a href="/shop/" class="btn btn-outline-secondary">Continue Shopping</a>
+    <div>
+      <button id="js-clear" class="btn btn-outline-danger me-2">Clear Cart</button>
+      <a href="/shop/checkout/" class="btn btn-primary">Checkout</a>
+    </div>
+  </div>
+
+  {% else %}
+  <div class="text-center py-5">
+    <h5>Your cart is empty</h5>
+    <a class="btn btn-primary mt-3" href="/shop/">Browse products</a>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+  function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+      const cookies = document.cookie.split(';');
+      for (let i = 0; i < cookies.length; i++) {
+        const cookie = cookies[i].trim();
+        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+          break;
+        }
+      }
+    }
+    return cookieValue;
+  }
+  const csrftoken = getCookie('csrftoken');
+
+  function post(url, data) {
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': csrftoken },
+      body: new URLSearchParams(data)
+    }).then(r => r.json());
+  }
+
+  document.querySelectorAll('tr[data-product-id]').forEach(row => {
+    const productId = row.getAttribute('data-product-id');
+    const qtyEl = row.querySelector('.js-qty');
+    const lineEl = row.querySelector('.js-line');
+    row.querySelector('.js-inc').addEventListener('click', () => {
+      post('/shop/cart/update/', { product_id: productId, action: 'inc' }).then(() => location.reload());
+    });
+    row.querySelector('.js-dec').addEventListener('click', () => {
+      post('/shop/cart/update/', { product_id: productId, action: 'dec' }).then(() => location.reload());
+    });
+    row.querySelector('.js-remove').addEventListener('click', () => {
+      post('/shop/cart/update/', { product_id: productId, action: 'remove' }).then(() => location.reload());
+    });
+  });
+
+  const clearBtn = document.getElementById('js-clear');
+  if (clearBtn) {
+    clearBtn.addEventListener('click', () => {
+      post('/shop/cart/clear/', {}).then(() => location.reload());
+    });
+  }
+</script>
+{% endblock %}
+
+

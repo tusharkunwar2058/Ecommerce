@@ -1,0 +1,142 @@
+{% extends 'shop/basic.html' %}
+
+{% block title %}Test Payment - Development Mode{% endblock %}
+
+{% block body %}
+<div class="container my-5">
+  <div class="row justify-content-center">
+    <div class="col-md-8">
+      <div class="card">
+        <div class="card-header bg-warning text-dark">
+          <h4 class="mb-0">🧪 Test Payment Simulation (Development Mode)</h4>
+        </div>
+        <div class="card-body">
+          <div class="alert alert-info">
+            <strong>Order #{{ order.id }}</strong> - Amount: ₹{{ order.total_amount }}
+          </div>
+          
+          <p class="text-muted">
+            This is a development mode payment simulation. In production, users would be redirected to real payment gateways.
+          </p>
+          
+          <div class="row g-3">
+            <div class="col-md-6">
+              <div class="card border-primary">
+                <div class="card-body text-center">
+                  <h5 class="card-title text-primary">💳 Khalti Test</h5>
+                  <p class="card-text">Simulate Khalti payment success</p>
+                  <button class="btn btn-primary js-simulate-khalti" data-order-id="{{ order.id }}">
+                    Simulate Khalti Success
+                  </button>
+                </div>
+              </div>
+            </div>
+            
+            <div class="col-md-6">
+              <div class="card border-success">
+                <div class="card-body text-center">
+                  <h5 class="card-title text-success">🏦 eSewa Test</h5>
+                  <p class="card-text">Simulate eSewa payment success</p>
+                  <button class="btn btn-success js-simulate-esewa" data-order-id="{{ order.id }}">
+                    Simulate eSewa Success
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <hr />
+          
+          <div class="d-flex justify-content-between">
+            <a href="/shop/checkout/" class="btn btn-outline-secondary">Back to Checkout</a>
+            <a href="/shop/pay/nepal/{{ order.id }}/" class="btn btn-outline-primary">Real Gateway Options</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+      const cookies = document.cookie.split(';');
+      for (let i = 0; i < cookies.length; i++) {
+        const cookie = cookies[i].trim();
+        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+          break;
+        }
+      }
+    }
+    return cookieValue;
+  }
+  
+  const csrftoken = getCookie('csrftoken');
+  
+  function post(url, data) {
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': csrftoken },
+      body: new URLSearchParams(data)
+    }).then(r => r.json());
+  }
+  
+  // Simulate Khalti payment success
+  document.querySelectorAll('.js-simulate-khalti').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const orderId = btn.getAttribute('data-order-id');
+      btn.disabled = true;
+      btn.textContent = 'Processing...';
+      
+      // Simulate payment success by directly marking order as paid
+      post('/shop/payment/test/success/', { 
+        order_id: orderId, 
+        gateway: 'khalti',
+        transaction_id: `test_khalti_${Date.now()}`
+      }).then(res => {
+        if (res && res.success) {
+          window.location.href = `/shop/order-success/${orderId}/`;
+        } else {
+          alert('Simulation failed: ' + (res.error || 'Unknown error'));
+          btn.disabled = false;
+          btn.textContent = 'Simulate Khalti Success';
+        }
+      }).catch(err => {
+        alert('Simulation failed: ' + err.message);
+        btn.disabled = false;
+        btn.textContent = 'Simulate Khalti Success';
+      });
+    });
+  });
+  
+  // Simulate eSewa payment success
+  document.querySelectorAll('.js-simulate-esewa').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const orderId = btn.getAttribute('data-order-id');
+      btn.disabled = true;
+      btn.textContent = 'Processing...';
+      
+      // Simulate payment success by directly marking order as paid
+      post('/shop/payment/test/success/', { 
+        order_id: orderId, 
+        gateway: 'esewa',
+        transaction_id: `test_esewa_${Date.now()}`
+      }).then(res => {
+        if (res && res.success) {
+          window.location.href = `/shop/order-success/${orderId}/`;
+        } else {
+          alert('Simulation failed: ' + (res.error || 'Unknown error'));
+          btn.disabled = false;
+          btn.textContent = 'Simulate eSewa Success';
+        }
+      }).catch(err => {
+        alert('Simulation failed: ' + err.message);
+        btn.disabled = false;
+        btn.textContent = 'Simulate eSewa Success';
+      });
+    });
+  });
+</script>
+{% endblock %}

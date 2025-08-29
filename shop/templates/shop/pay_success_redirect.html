@@ -1,0 +1,17 @@
+{% extends 'shop/basic.html' %}
+
+{% block title %}Payment Successful{% endblock %}
+
+{% block body %}
+<div class="container my-5 text-center">
+  <div class="alert alert-success">
+    Payment verified successfully. Redirecting to your order summary...
+  </div>
+  <a class="btn btn-primary" href="{{ redirect_url }}">Continue</a>
+</div>
+<script>
+  setTimeout(() => { window.location.href = '{{ redirect_url }}' }, 1200);
+</script>
+{% endblock %}
+
+

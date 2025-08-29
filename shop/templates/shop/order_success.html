@@ -1,0 +1,42 @@
+{% extends 'shop/basic.html' %}
+
+{% block title %}Order Success{% endblock %}
+
+{% block body %}
+<div class="container my-5">
+  <div class="text-center mb-4">
+    <h2 class="text-success">Your order was placed successfully!</h2>
+    <p class="mb-1">Order ID: #{{ order.id }}</p>
+    <p class="text-muted">Estimated delivery: {{ eta_days }} days</p>
+    <p class="mb-0">Payment method: {% if order.payment_method == 'cod' %}Cash on Delivery{% else %}eSewa/Khalti{% endif %}</p>
+  </div>
+
+  <div class="card">
+    <div class="card-header">Items</div>
+    <ul class="list-group list-group-flush">
+      {% for item in items %}
+      <li class="list-group-item d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center">
+          <img src="{{ item.product.image.url }}" alt="{{ item.product.product_name }}" width="56" height="56" class="rounded me-3" />
+          <div>
+            <div class="fw-semibold">{{ item.product.product_name }}</div>
+            <div class="text-muted small">Qty: {{ item.quantity }}</div>
+          </div>
+        </div>
+        <div>₹{{ item.line_total }}</div>
+      </li>
+      {% endfor %}
+      <li class="list-group-item d-flex justify-content-between fw-semibold">
+        <span>Total</span>
+        <span>₹{{ order.total_amount }}</span>
+      </li>
+    </ul>
+  </div>
+
+  <div class="text-center mt-4">
+    <a href="/shop/" class="btn btn-primary">Continue Shopping</a>
+  </div>
+</div>
+{% endblock %}
+
+

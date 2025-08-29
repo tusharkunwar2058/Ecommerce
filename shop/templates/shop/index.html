@@ -1,0 +1,117 @@
+{% extends 'shop/basic.html' %}
+
+{% block css %}
+<style>
+  .carousel-inner {
+    padding: 20px;
+  }
+
+  .carousel-item .card {
+    margin: 10px auto;
+  }
+
+  .card img {
+    height: 200px;
+    object-fit: cover;
+  }
+
+  .carousel-indicators li {
+    background-color: skyblue;
+  }
+
+  .carousel-control-prev-icon,
+  .carousel-control-next-icon {
+    background-color: slateblue;
+  }
+
+  .carousel-item {
+    transition: transform 0.4s ease-in-out;
+  }
+</style>
+{% endblock %}
+
+{% block body %}
+{% load static %}
+<div class="container my-3">
+  <div id="productCarousel" class="carousel slide" data-bs-ride="carousel">
+
+    <!-- Indicators -->
+    <ol class="carousel-indicators">
+      {% for i in range %}
+      <li data-bs-target="#productCarousel" data-bs-slide-to="{{ i }}" class="{% if forloop.first %}active{% endif %}"></li>
+      {% endfor %}
+    </ol>
+
+    <!-- Slides -->
+    <div class="carousel-inner">
+      {% for group in product_groups %}
+      <div class="carousel-item {% if forloop.first %}active{% endif %}">
+        <div class="row">
+          {% for item in group %}
+          <div class="col-md-3">
+            <div class="card" style="width: 100%;">
+              <img src="{{ item.image.url }}" class="card-img-top" loading="lazy" alt="{{ item.product_name }}">
+              <div class="card-body">
+                <h5 class="card-title">{{ item.product_name }}</h5>
+                <p class="card-text">{{ item.desc|truncatechars:100 }}</p>
+                <button class="btn btn-primary js-add-to-cart" data-product-id="{{ item.id }}">Add to Cart</button>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Controls -->
+    <a class="carousel-control-prev" href="#productCarousel" data-bs-slide="prev">
+      <span class="carousel-control-prev-icon"></span>
+    </a>
+    <a class="carousel-control-next" href="#productCarousel" data-bs-slide="next">
+      <span class="carousel-control-next-icon"></span>
+    </a>
+
+  </div>
+</div>
+<script>
+  function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+      const cookies = document.cookie.split(';');
+      for (let i = 0; i < cookies.length; i++) {
+        const cookie = cookies[i].trim();
+        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+          break;
+        }
+      }
+    }
+    return cookieValue;
+  }
+  const csrftoken = getCookie('csrftoken');
+  function post(url, data) {
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': csrftoken },
+      body: new URLSearchParams(data)
+    }).then(r => r.json());
+  }
+  const cartCountEl = document.getElementById('js-cart-count');
+  document.querySelectorAll('.js-add-to-cart').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const productId = btn.getAttribute('data-product-id');
+      post('/shop/cart/add/', { product_id: productId }).then(res => {
+        if (res && res.success) {
+          btn.classList.remove('btn-primary');
+          btn.classList.add('btn-success');
+          btn.textContent = 'Added';
+          if (cartCountEl && typeof res.cart_count === 'number') {
+            cartCountEl.textContent = res.cart_count;
+          }
+        }
+      });
+    });
+  });
+</script>
+{% endblock %}

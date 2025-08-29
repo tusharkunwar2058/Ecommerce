@@ -1,0 +1,103 @@
+{% extends 'shop/basic.html' %}
+
+{% block title %}Choose Payment Method{% endblock %}
+
+{% block body %}
+<div class="container my-5">
+  <h3 class="mb-3">Choose Payment Method</h3>
+  <p class="text-muted">Order #{{ order.id }} — Amount: ₹{{ order.total_amount }}</p>
+
+  <div class="row g-4">
+    <div class="col-md-4">
+      <div class="card h-100">
+        <div class="card-body text-center">
+          <h5 class="card-title">Khalti</h5>
+          <p class="card-text">Pay securely with Khalti wallet</p>
+          <button class="btn btn-primary js-khalti-pay" data-order-id="{{ order.id }}">
+            Pay with Khalti
+          </button>
+        </div>
+      </div>
+    </div>
+    
+    <div class="col-md-4">
+      <div class="card h-100">
+        <div class="card-body text-center">
+          <h5 class="card-title">eSewa</h5>
+          <p class="card-text">Pay securely with eSewa</p>
+          <a href="/shop/payment/esewa/{{ order.id }}/" class="btn btn-success">
+            Pay with eSewa
+          </a>
+        </div>
+      </div>
+    </div>
+    
+    <div class="col-md-4">
+      <div class="card h-100 border-warning">
+        <div class="card-body text-center">
+          <h5 class="card-title text-warning">🧪 Test Mode</h5>
+          <p class="card-text">Development testing (no real payment)</p>
+          <a href="/shop/payment/test/{{ order.id }}/" class="btn btn-warning">
+            Test Payment
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="text-center mt-4">
+    <a href="/shop/checkout/" class="btn btn-outline-secondary">Back to Checkout</a>
+  </div>
+</div>
+
+<script>
+  function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+      const cookies = document.cookie.split(';');
+      for (let i = 0; i < cookies.length; i++) {
+        const cookie = cookies[i].trim();
+        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+          break;
+        }
+      }
+    }
+    return cookieValue;
+  }
+  
+  const csrftoken = getCookie('csrftoken');
+  
+  function post(url, data) {
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': csrftoken },
+      body: new URLSearchParams(data)
+    }).then(r => r.json());
+  }
+  
+  document.querySelectorAll('.js-khalti-pay').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const orderId = btn.getAttribute('data-order-id');
+      btn.disabled = true;
+      btn.textContent = 'Processing...';
+      
+      post(`/shop/payment/khalti/${orderId}/initiate/`, {}).then(res => {
+        if (res && res.success && res.payment_url) {
+          window.location.href = res.payment_url;
+        } else {
+          alert('Payment initiation failed: ' + (res.error || 'Unknown error'));
+          btn.disabled = false;
+          btn.textContent = 'Pay with Khalti';
+        }
+      }).catch(err => {
+        alert('Payment initiation failed: ' + err.message);
+        btn.disabled = false;
+        btn.textContent = 'Pay with Khalti';
+      });
+    });
+  });
+</script>
+{% endblock %}
+
+

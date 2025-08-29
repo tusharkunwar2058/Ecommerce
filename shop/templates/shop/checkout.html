@@ -1,0 +1,107 @@
+{% extends 'shop/basic.html' %}
+
+{% block title %}Checkout{% endblock %}
+
+{% block body %}
+<div class="container my-4">
+  <h2 class="mb-3">Checkout</h2>
+
+  {% if items %}
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="card">
+        <div class="card-header">Your Items</div>
+        <ul class="list-group list-group-flush">
+          {% for row in items %}
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center">
+              <img src="{{ row.product.image.url }}" alt="{{ row.product.product_name }}" width="56" height="56" class="rounded me-3" />
+              <div>
+                <div class="fw-semibold">{{ row.product.product_name }}</div>
+                <div class="text-muted small">Qty: {{ row.quantity }}</div>
+              </div>
+            </div>
+            <div>₹{{ row.line_total }}</div>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="card mb-3">
+        <div class="card-header">Payment Method</div>
+        <div class="card-body">
+          <form id="payment-form">
+            {% for m in payment_methods %}
+            <div class="form-check">
+              <input class="form-check-input" type="radio" name="payment_method" id="pm_{{ m.id }}" value="{{ m.id }}" {% if forloop.first %}checked{% endif %} />
+              <label class="form-check-label" for="pm_{{ m.id }}">{{ m.label }}</label>
+            </div>
+            {% endfor %}
+          </form>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">Summary</div>
+        <ul class="list-group list-group-flush">
+          <li class="list-group-item d-flex justify-content-between">
+            <span>Subtotal</span><span>₹{{ subtotal }}</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between">
+            <span>Shipping</span><span>₹{{ shipping }}</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between fw-semibold">
+            <span>Total</span><span>₹{{ total }}</span>
+          </li>
+        </ul>
+        <div class="card-body text-end">
+          <button id="btn-place-order" class="btn btn-primary">Place Order</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="text-center py-5">
+    <h5>Your cart is empty</h5>
+    <a class="btn btn-primary mt-3" href="/shop/">Browse products</a>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+  function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+      const cookies = document.cookie.split(';');
+      for (let i = 0; i < cookies.length; i++) {
+        const cookie = cookies[i].trim();
+        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+          break;
+        }
+      }
+    }
+    return cookieValue;
+  }
+  const csrftoken = getCookie('csrftoken');
+  function post(url, data) {
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': csrftoken },
+      body: new URLSearchParams(data)
+    }).then(r => r.json());
+  }
+  document.getElementById('btn-place-order')?.addEventListener('click', () => {
+    const method = document.querySelector('input[name="payment_method"]:checked')?.value || 'cod';
+    post('/shop/place-order/', { payment_method: method }).then(res => {
+      if (res && res.success && res.redirect) {
+        window.location.href = res.redirect;
+      }
+    });
+  });
+</script>
+{% endblock %}
+
+
